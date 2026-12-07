@@ -12,6 +12,10 @@ export const MARKETPLACE_CATEGORIES = [
   { id: "sheep-livestock", label: "Sheep & Livestock", icon: PawPrint },
   { id: "dairy-poultry", label: "Dairy & Poultry", icon: Egg },
   { id: "spices-herbs", label: "Spices & Herbs", icon: Flame },
+  { id: "nuts-seeds", label: "Nuts, Dry Fruits & Seeds", icon: Bean },
+  { id: "cooking-oils", label: "Cooking Oils", icon: Flame },
+  { id: "meat-fish", label: "Meat, Poultry, Fish & Eggs", icon: Egg },
+  { id: "daily-essentials", label: "Daily Essentials", icon: Wheat },
 ];
 
 export const getCategoryById = (id) =>

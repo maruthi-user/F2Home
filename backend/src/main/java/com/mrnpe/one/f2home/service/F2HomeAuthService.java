@@ -21,6 +21,7 @@ import com.mrnpe.one.f2home.dto.AuthResponse;
 import com.mrnpe.one.f2home.dto.UserResponse;
 import com.mrnpe.one.f2home.entity.F2HomeRegistrationDraft;
 import com.mrnpe.one.f2home.entity.F2HomeRole;
+import com.mrnpe.one.f2home.entity.RegistrationAddress;
 import com.mrnpe.one.f2home.entity.F2HomeUser;
 import com.mrnpe.one.f2home.entity.F2HomeUserStatus;
 import com.mrnpe.one.f2home.entity.OtpPurpose;
@@ -81,6 +82,12 @@ public class F2HomeAuthService {
     @Transactional
     public void requestRegistrationOtp(String rawPhoneNumber, String fullName, String village,
                                        F2HomeRole role, MultipartFile photo, String clientIp) {
+        requestRegistrationOtp(rawPhoneNumber, fullName, village, role, photo, clientIp, null);
+    }
+
+    @Transactional
+    public void requestRegistrationOtp(String rawPhoneNumber, String fullName, String village,
+                                       F2HomeRole role, MultipartFile photo, String clientIp, RegistrationAddress address) {
         String phoneNumber = PhoneNumbers.normalize(rawPhoneNumber);
         if (role == F2HomeRole.ADMIN) {
             throw new BadRequestException("Admin accounts cannot self-register.");
@@ -111,6 +118,7 @@ public class F2HomeAuthService {
         draft.setPhoneNumber(phoneNumber);
         draft.setFullName(fullName.trim());
         draft.setVillage(village.trim());
+        draft.setRegistrationAddress(address);
         draft.setRole(role);
         draft.setPhotoContentType(selfie.contentType());
         draft.setPhotoBytes(selfie.bytes());
@@ -147,6 +155,7 @@ public class F2HomeAuthService {
         user.setPasswordHash(passwordEncoder.encode(password));
         user.setFullName(draft.getFullName());
         user.setVillage(draft.getVillage());
+        user.setRegistrationAddress(draft.getRegistrationAddress());
         user.setRole(draft.getRole());
         user.setPhotoContentType(draft.getPhotoContentType());
         user.setPhotoBytes(draft.getPhotoBytes());

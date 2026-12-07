@@ -226,7 +226,11 @@ export const marketplaceApi = apiSlice
         providesTags: [{ type: "Order", id: "ADDRESSES" }],
       }),
       saveDeliveryAddress: builder.mutation({
-        query: (body) => ({ url: "/api/f2home/orders/addresses", method: "POST", body }),
+        query: ({ id, ...body }) => ({ url: "/api/f2home/orders/addresses" + (id ? "/" + id : ""), method: id ? "PUT" : "POST", body }),
+        invalidatesTags: [{ type: "Order", id: "ADDRESSES" }],
+      }),
+      preferAddress: builder.mutation({
+        query: ({ id, action }) => ({ url: "/api/f2home/orders/addresses/" + id + "/" + action, method: "PUT" }),
         invalidatesTags: [{ type: "Order", id: "ADDRESSES" }],
       }),
       deleteSavedAddress: builder.mutation({
@@ -272,6 +276,7 @@ export const {
   useCreateItemReportMutation,
   useGetSavedAddressesQuery,
   useSaveDeliveryAddressMutation,
+  usePreferAddressMutation,
   useDeleteSavedAddressMutation,
   useGetReorderPreviewQuery,
   useGetMyOrdersQuery,

@@ -21,6 +21,9 @@ public record FarmOrderRow(
         String customerName,
         String customerPhone,
         String deliveryTo,
+        Double deliveryLat,
+        Double deliveryLng,
+        boolean entranceConfirmed,
         LocalDate deliveryDate,
         Instant responseDeadline,
         OrderStatus orderStatus,
@@ -50,8 +53,12 @@ public record FarmOrderRow(
                 .map(event -> event.getOccurredAt())
                 .max(Instant::compareTo)
                 .orElse(null);
+        boolean accepted = i.getStatus() == OrderItemStatus.ACCEPTED;
         return new FarmOrderRow(i.getId(), o.getId(), o.getCreatedAt(), o.getContactName(), o.getContactPhone(),
-                where, o.getDeliveryDate(), o.getResponseDeadline(), o.getStatus(), o.getClosureReason(), o.getTotal(), o.getPaymentMethod(), o.getPaymentStatus(), o.getCashCollected(), cashCollectedAt, i.getProductId(), i.getProductName(), i.getCategory(), i.getUnit(),
+                where, accepted ? o.getAddressLat() : null, accepted ? o.getAddressLng() : null,
+                accepted && o.isEntranceConfirmed(), o.getDeliveryDate(), o.getResponseDeadline(),
+                o.getStatus(), o.getClosureReason(), o.getTotal(), o.getPaymentMethod(), o.getPaymentStatus(),
+                o.getCashCollected(), cashCollectedAt, i.getProductId(), i.getProductName(), i.getCategory(), i.getUnit(),
                 i.getUnitPrice(), i.getQuantity(), i.getLineTotal(), i.getStatus(), i.getDecidedAt());
     }
 }

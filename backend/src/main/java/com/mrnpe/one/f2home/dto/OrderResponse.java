@@ -38,7 +38,7 @@ public record OrderResponse(
 
     public record Address(AddressMode mode, String label, String line1, String landmark, String city,
                           String pincode, Double lat, Double lng, String contactName, String contactPhone,
-                          String note) {
+                          String note, boolean entranceConfirmed) {
     }
 
     public record Item(Long itemId, Long productId, String productName, String farmerName, String unit, BigDecimal unitPrice,
@@ -78,7 +78,7 @@ public record OrderResponse(
                 new Payment(o.getPaymentMethod(), o.getPaymentStatus(), o.getCashCollected()),
                 new Address(o.getAddressMode(), o.getAddressLabel(), o.getAddressLine1(), o.getAddressLandmark(),
                         o.getAddressCity(), o.getAddressPincode(), o.getAddressLat(), o.getAddressLng(),
-                        o.getContactName(), o.getContactPhone(), o.getDeliveryNote()),
+                        o.getContactName(), o.getContactPhone(), o.getDeliveryNote(), o.isEntranceConfirmed()),
                 o.getItems().stream().map(Item::from).toList(),
                 o.getEvents().stream().map(event -> new TimelineEvent(event.getStatus(), event.getOccurredAt(), event.getNote())).toList(),
                 o.getCreatedAt());

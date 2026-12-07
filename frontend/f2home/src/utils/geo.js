@@ -88,7 +88,7 @@ async function fetchJson(url) {
 }
 
 // {lat, lng} -> "Locality, District, State" (or null).
-export async function reverseGeocode({ lat, lng }) {
+export async function reverseLocation({ lat, lng }) {
   const data = await fetchJson(
     `${NOMINATIM}/reverse?format=jsonv2&lat=${lat}&lon=${lng}&zoom=14&addressdetails=1`
   );
@@ -101,7 +101,16 @@ export async function reverseGeocode({ lat, lng }) {
     a.state,
   ].filter(Boolean);
   // De-duplicate e.g. "Hyderabad, Hyderabad, Telangana".
-  return [...new Set(parts)].join(", ") || data.display_name || null;
+  return { label: [...new Set(parts)].join(", ") || data.display_name, ...addressParts(a) };
+}
+
+function addressParts(a = {}) {
+  return { city: a.village || a.town || a.suburb || a.city, district: a.state_district || a.county,
+    state: a.state, pincode: a.postcode, street: a.road, house: a.house_number };
+}
+
+export async function reverseGeocode(point) {
+  return (await reverseLocation(point))?.label || null;
 }
 
 // "Place name" -> {lat, lng, label} for the best match (or null).
@@ -110,12 +119,13 @@ export async function forwardGeocode(query) {
   if (!q) return null;
 
   const data = await fetchJson(
-    `${NOMINATIM}/search?format=jsonv2&limit=1&q=${encodeURIComponent(q)}`
+    `${NOMINATIM}/search?format=jsonv2&addressdetails=1&limit=1&q=${encodeURIComponent(q)}`
   );
   const hit = data?.[0];
   if (!hit) return null;
 
   return {
+    ...addressParts(hit.address),
     lat: Number(hit.lat),
     lng: Number(hit.lon),
     label: hit.display_name?.split(",").slice(0, 3).join(",").trim() || q,

@@ -13,7 +13,7 @@
 //   --placeholder  : skip the internet and use generated colour tiles
 //
 // Photos are looked up by a curated keyword per product name (falls back
-// to the name itself, then to a generated tile if nothing is found). The
+// to the name itself). Missing photos are reported and can be retried. The
 // Commons file name is stored as the media file name for attribution.
 //
 // Password for the seeded farmers: Test@123  (override: F2HOME_SEED_PASSWORD)
@@ -183,6 +183,7 @@ async function setImage(token, product) {
     const photo = await findPhoto(KEYWORDS[name] || name) || (KEYWORDS[name] ? await findPhoto(name) : null);
     if (photo) file = { blob: new Blob([photo.bytes], { type: photo.type }), name: photo.name, source: "commons" };
   }
+  if (!file && !PLACEHOLDER_ONLY) throw new Error("No matching photo was available.");
   if (!file) file = { blob: new Blob([makePng(320, hueFor(product))], { type: "image/png" }), name: `${name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.png`, source: "placeholder" };
 
   const form = new FormData();

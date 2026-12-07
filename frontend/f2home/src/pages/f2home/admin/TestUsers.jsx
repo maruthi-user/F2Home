@@ -1,7 +1,7 @@
 import { useId, useState } from "react";
-import { ChevronLeft, ChevronRight, ListFilter, MoreHorizontal, Plus, Search } from "lucide-react";
+import { ChevronLeft, ChevronRight, Funnel, MoreHorizontal, Plus, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Page } from "@/components/common/PageHeader";
 import { useGetLoginOptionsQuery } from "@/redux/f2home/authApi";
@@ -9,7 +9,6 @@ import { useGetTestUserQuery, useListTestUsersQuery, useManageTestUserMutation }
 
 const roles = { FARMER: "Farmer", CUSTOMER: "Customer" };
 const statuses = { ACTIVE: "Active", INACTIVE: "Disabled", PENDING_APPROVAL: "Pending approval" };
-const days = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"];
 const field = "mt-1 min-h-11 w-full rounded-lg border bg-background px-3 py-2 text-base";
 const primary = "bg-[#18542f] text-white";
 const errorMessage = (error) => error?.data?.message || "Couldn’t complete the request. Try again.";
@@ -35,7 +34,6 @@ function UserForm({ user, busy, fieldError, onSave }) {
   const [role, setRole] = useState(user?.role || "CUSTOMER");
   const details = user?.details;
   const [hasAddress, setHasAddress] = useState(!!details?.customerAddress);
-  const farm = details?.farm;
   const address = details?.customerAddress;
 
   function submit(event) {
@@ -45,9 +43,6 @@ function UserForm({ user, busy, fieldError, onSave }) {
     const coords = { lat: Number(data.get("lat")), lng: Number(data.get("lng")) };
     const updated = {
       fullName: data.get("fullName"), username: data.get("username"), phoneNumber: data.get("phoneNumber"), location,
-      farm: role === "FARMER" ? {
-        ...coords, locationLabel: data.get("farmLabel"), deliveryRadiusKm: Number(data.get("radius")), deliveryDays: data.getAll("days"),
-      } : null,
       customerAddress: role === "CUSTOMER" && hasAddress ? {
         ...coords, street: data.get("street"), city: data.get("city"), pincode: data.get("pincode"),
       } : null,
@@ -73,20 +68,8 @@ function UserForm({ user, busy, fieldError, onSave }) {
         <Field label="Initial password" name="password" type="password" autoComplete="new-password" required minLength={8} maxLength={72} />
       </>}
     </div>
-    {role === "FARMER" ? <fieldset className="grid gap-3 rounded-lg border p-3">
-      <legend className="px-1 font-medium">Farm delivery settings</legend>
-      <Field label="Farm location label" name="farmLabel" defaultValue={farm?.locationLabel} maxLength={255} required />
-      <Coordinates location={farm} />
-      <Field label="Delivery radius (km)" name="radius" type="number" min="1" max="100" step="any" defaultValue={farm?.deliveryRadiusKm} required />
-      <div>
-        <p className="mb-2 text-sm">Delivery days</p>
-        <div className="flex flex-wrap gap-2">{days.map((day) =>
-          <label key={day} className="flex min-h-10 items-center gap-1 rounded-md border px-2 text-sm">
-            <input type="checkbox" name="days" value={day} defaultChecked={farm?.deliveryDays.includes(day)} />{day}
-          </label>)}</div>
-      </div>
-      {!user && <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="pending" /> Start pending approval</label>}
-    </fieldset> : <>
+    {role === "FARMER" && !user && <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="pending" /> Start pending approval</label>}
+    {role === "CUSTOMER" && <>
       <label className="flex items-center gap-2 text-sm">
         <input type="checkbox" checked={hasAddress} onChange={(event) => setHasAddress(event.target.checked)} /> Set a default delivery address
       </label>
@@ -109,6 +92,10 @@ export default function TestUsers() {
   const enabled = options.data?.usernameEnabled === true;
   const [filters, setFilters] = useState({ page: 0, size: 10 });
   const [showFilters, setShowFilters] = useState(false);
+  function applyFilters(role, status) {
+    setFilters(previous => ({ ...previous, role: role || undefined, status: status || undefined, page: 0 }));
+    setShowFilters(false);
+  }
   const [dialog, setDialog] = useState(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -133,7 +120,7 @@ export default function TestUsers() {
     try {
       await manage(request).unwrap();
       setDialog(null);
-      setNotice("User account updated.");
+      // setNotice("User account updated.");
     } catch (failure) {
       setError(errorMessage(failure));
     }
@@ -160,6 +147,7 @@ export default function TestUsers() {
     </header>
     <section aria-label="Test accounts" className="flex min-w-0 flex-col rounded-xl border bg-card lg:grid lg:grid-cols-[minmax(0,1fr)_auto]">
       <div className="min-w-0 border-b p-2.5">
+        <Dialog open={showFilters} onOpenChange={setShowFilters}>
         <form className="flex min-w-0 flex-1 flex-wrap items-center gap-2" onSubmit={(event) => {
           event.preventDefault();
           const data = new FormData(event.currentTarget);
@@ -172,12 +160,37 @@ export default function TestUsers() {
               className="h-11 w-full rounded-lg border bg-background pl-9 pr-3 text-base lg:h-9 lg:text-sm" />
           </label>
           <Button type="submit" variant="outline" size="sm">Search</Button>
-          <Button type="button" variant="outline" size="sm" aria-expanded={showFilters} aria-controls="user-table-filters"
-            onClick={() => setShowFilters(!showFilters)}>
-            <ListFilter aria-hidden /> Filters
+          <DialogTrigger asChild><Button type="button" variant="outline" size="sm">
+            <Funnel aria-hidden className="size-4" /> Filters
             {(filters.role || filters.status) && <span className="rounded-full bg-muted px-1.5">{Number(!!filters.role) + Number(!!filters.status)}</span>}
-          </Button>
+          </Button></DialogTrigger>
         </form>
+        <DialogContent className="w-[calc(100%-2rem)] max-w-md rounded-xl"
+          onPointerDownOutside={event => event.preventDefault()}
+          onOverlayDoubleClick={() => setShowFilters(false)}>
+          <DialogHeader><DialogTitle>Filters</DialogTitle>
+            <DialogDescription className="sr-only">Filter users by role and account status.</DialogDescription>
+          </DialogHeader>
+          <form onSubmit={event => {
+            event.preventDefault();
+            const draft = new FormData(event.currentTarget);
+            applyFilters(draft.get("role"), draft.get("status"));
+          }}>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="text-sm">Role<select name="role" defaultValue={filters.role || ""} className={field}>
+                <option value="">All roles</option>{Object.entries(roles).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+              </select></label>
+              <label className="text-sm">Status<select name="status" defaultValue={filters.status || ""} className={field}>
+                <option value="">All statuses</option>{Object.entries(statuses).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+              </select></label>
+            </div>
+            <div className="mt-5 flex justify-end gap-2 border-t pt-4">
+              <Button type="button" variant="outline" onClick={() => applyFilters()}>Reset</Button>
+              <Button type="submit" className={primary}>Apply</Button>
+            </div>
+          </form>
+        </DialogContent>
+        </Dialog>
       </div>
       <nav className="order-last flex flex-wrap items-center justify-between gap-2 border-t p-2.5 text-sm lg:order-none lg:justify-end lg:border-t-0 lg:border-b" aria-label="User table pagination">
           <label className="flex items-center gap-2">Rows
@@ -195,17 +208,6 @@ export default function TestUsers() {
             onClick={() => setFilters({ ...filters, page: filters.page + 1 })}><ChevronRight aria-hidden /></Button>
       </nav>
       <div className="min-w-0 lg:col-span-2">
-      {showFilters && <div id="user-table-filters" className="flex flex-wrap items-end gap-3 border-b bg-muted/20 p-3">
-        <label className="text-sm">Role<select aria-label="Role" value={filters.role || ""} className={field}
-          onChange={(event) => setFilters({ ...filters, role: event.target.value || undefined, page: 0 })}>
-          <option value="">All roles</option>{Object.entries(roles).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
-        </select></label>
-        <label className="text-sm">Status<select aria-label="Status" value={filters.status || ""} className={field}
-          onChange={(event) => setFilters({ ...filters, status: event.target.value || undefined, page: 0 })}>
-          <option value="">All statuses</option>{Object.entries(statuses).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
-        </select></label>
-        <Button type="button" variant="outline" onClick={() => setFilters({ ...filters, role: undefined, status: undefined, page: 0 })}>Clear filters</Button>
-      </div>}
       {notice && <p role="status" className="border-b px-3 py-2 text-sm">{notice}</p>}
       {list.isFetching && <p role="status" className="px-3 py-2 text-sm">Loading users…</p>}
       {list.isError && <p role="alert" className="p-3">{errorMessage(list.error)} <Button variant="outline" onClick={list.refetch}>Retry</Button></p>}
@@ -216,7 +218,7 @@ export default function TestUsers() {
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
                 <h2 className="break-words font-semibold">{user.details.fullName}</h2>
-                <p className="break-all text-sm text-muted-foreground">@{user.details.username} · #{user.id}</p>
+                <p className="break-all text-sm text-muted-foreground">@{user.details.username}</p>
               </div>
               <DropdownMenu modal={false}>
                 <DropdownMenuTrigger asChild>
@@ -244,11 +246,10 @@ export default function TestUsers() {
         <div className="hidden overflow-x-auto lg:block">
           <table className="w-full text-left text-sm [&_td]:px-3 [&_td]:py-2 [&_th]:px-3 [&_th]:py-2.5">
             <thead className="border-b bg-muted/35 text-xs"><tr>
-              {["User ID", "Name", "Username", "Role", "Contact no.", "Location", "Status", "Actions"].map((label) =>
+              {["Name", "Username", "Role", "Contact no.", "Location", "Status", "Actions"].map((label) =>
                 <th scope="col" key={label} className="whitespace-nowrap font-semibold">{label}</th>)}
             </tr></thead>
             <tbody className="divide-y">{rows.map((user) => <tr key={user.id} className="hover:bg-muted/25">
-              <td className="tabular-nums text-muted-foreground">#{user.id}</td>
               <td className="min-w-24 break-words font-medium">{user.details.fullName}</td>
               <td className="break-all text-muted-foreground">{user.details.username}</td>
               <td><span className={user.role === "FARMER"

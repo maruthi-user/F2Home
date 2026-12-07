@@ -4,6 +4,7 @@ import { cn } from "../../lib/utils"
 
 const Card = React.forwardRef(({ className, ...props }, ref) => (
   <div
+    data-workspace-card
     ref={ref}
     className={cn(
       "rounded-xl bg-white dark:bg-gray-900 text-card-foreground padding-bottom: 0px; ",

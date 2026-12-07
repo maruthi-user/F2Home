@@ -1,6 +1,7 @@
 package com.mrnpe.one.f2home.dto;
 
 import com.mrnpe.one.f2home.entity.F2HomeRole;
+import com.mrnpe.one.f2home.entity.RegistrationAddress;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -28,6 +29,7 @@ public record RegisterOtpRequest(
         String village,
 
         @NotNull(message = "Role is required")
-        F2HomeRole role
+        F2HomeRole role,
+        @jakarta.validation.Valid RegistrationAddress address
 ) {
 }

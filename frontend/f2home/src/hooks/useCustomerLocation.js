@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { useGetSavedAddressesQuery } from "@/redux/f2home/marketplaceApi";
 import { useSelector } from "react-redux";
 import {
   getCurrentPosition,
@@ -39,6 +40,7 @@ function write(phone, loc) {
 
 export default function useCustomerLocation() {
   const user = useSelector((state) => state.auth?.user || null);
+  const { currentData: addresses } = useGetSavedAddressesQuery(undefined, { skip: user?.role !== "CUSTOMER" });
   const phone = user?.phoneNumber;
 
   const [location, setLocation] = useState(() => read(phone));
@@ -117,5 +119,9 @@ export default function useCustomerLocation() {
 
   const clear = useCallback(() => commit(null), [commit]);
 
-  return { location, status, error, detectCurrent, setManual, setCoords, selectSavedAddress, clear };
+  const preferred = addresses?.find(entry => entry.selected) || addresses?.find(entry => entry.defaultAddress);
+  const effective = preferred && isValidCoords(preferred.address)
+    ? { lat: preferred.address.lat, lng: preferred.address.lng, label: [preferred.name, preferred.address.line1, preferred.address.city].filter(Boolean).join(" · "), savedAddressId: preferred.id, source: "saved" }
+    : location?.savedAddressId && addresses ? null : location;
+  return { location: effective, status, error, detectCurrent, setManual, setCoords, selectSavedAddress, clear };
 }

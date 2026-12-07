@@ -6,7 +6,6 @@ import { getCategoryById } from "@/config/marketplaceCategories";
 import {
   useGetAllProductsQuery,
   useGetNearbyProductsQuery,
-  useGetSavedAddressesQuery,
 } from "@/redux/f2home/marketplaceApi";
 import useCustomerLocation from "@/hooks/useCustomerLocation";
 import banner from "@/assets/images/marketplace-produce.webp";
@@ -21,7 +20,6 @@ export default function MarketplaceIndex() {
   const isCustomer = useSelector((state) => state.auth?.user?.role === "CUSTOMER");
   const [search, setSearch] = useState("");
   const loc = useCustomerLocation();
-  const { currentData: addresses } = useGetSavedAddressesQuery(undefined, { skip: !isCustomer });
   const waitingForLocation = isCustomer && !loc.location;
   const nearby = useGetNearbyProductsQuery(
     { lat: loc.location?.lat, lng: loc.location?.lng, deliveryAware: true },
@@ -63,7 +61,7 @@ export default function MarketplaceIndex() {
     <div className="phone-module marketplace-view mx-auto w-full max-w-[1440px] space-y-4 px-3 py-4 sm:space-y-6 sm:px-6 sm:py-6">
       <h1 className="phone-only phone-marketplace-title">Marketplace</h1>
       <div className="grid items-start gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] sm:gap-4">
-        {isCustomer && <LocationBar loc={loc} savedAddresses={addresses} compact />}
+        {isCustomer && <LocationBar />}
         <label className="flex min-h-11 min-w-0 items-center gap-2 rounded-full border border-[#aeb9a2] px-4 focus-within:ring-2 focus-within:ring-[#487453]">
           <Search aria-hidden className="size-4 shrink-0" />
           <input

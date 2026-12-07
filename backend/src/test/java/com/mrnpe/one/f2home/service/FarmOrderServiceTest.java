@@ -61,6 +61,23 @@ class FarmOrderServiceTest {
     }
 
     @Test
+    void farmerReceivesTheOrderEntranceOnlyAfterAcceptance() {
+        order.setAddressLat(12.9716);
+        order.setAddressLng(77.5946);
+        order.setEntranceConfirmed(true);
+        var pending = com.mrnpe.one.f2home.dto.FarmOrderRow.of(order, item);
+        assertThat(pending.deliveryLat()).isNull();
+        assertThat(pending.deliveryLng()).isNull();
+        assertThat(pending.entranceConfirmed()).isFalse();
+
+        service.decide(ravi, 10L, true);
+        var accepted = com.mrnpe.one.f2home.dto.FarmOrderRow.of(order, item);
+        assertThat(accepted.deliveryLat()).isEqualTo(12.9716);
+        assertThat(accepted.deliveryLng()).isEqualTo(77.5946);
+        assertThat(accepted.entranceConfirmed()).isTrue();
+    }
+
+    @Test
     void acceptConfirmsTheOrderAndKeepsStock() {
         service.decide(ravi, 10L, true);
         assertThat(item.getStatus()).isEqualTo(OrderItemStatus.ACCEPTED);

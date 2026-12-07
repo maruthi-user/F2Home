@@ -90,6 +90,34 @@
           ]
         },
         {
+          "id": "nuts-seeds",
+          "name": "Nuts, Dry Fruits & Seeds",
+          "path": "/app/marketplace/nuts-seeds",
+          "icon": "Bean",
+          "allowedRoles": ["CUSTOMER", "ADMIN"]
+        },
+        {
+          "id": "cooking-oils",
+          "name": "Cooking Oils",
+          "path": "/app/marketplace/cooking-oils",
+          "icon": "Flame",
+          "allowedRoles": ["CUSTOMER", "ADMIN"]
+        },
+        {
+          "id": "meat-fish",
+          "name": "Meat, Poultry, Fish & Eggs",
+          "path": "/app/marketplace/meat-fish",
+          "icon": "Egg",
+          "allowedRoles": ["CUSTOMER", "ADMIN"]
+        },
+        {
+          "id": "daily-essentials",
+          "name": "Daily Essentials",
+          "path": "/app/marketplace/daily-essentials",
+          "icon": "Wheat",
+          "allowedRoles": ["CUSTOMER", "ADMIN"]
+        },
+        {
           "id": "farm-marketplace",
           "name": "Marketplace",
           "path": "/app/farm/marketplace",

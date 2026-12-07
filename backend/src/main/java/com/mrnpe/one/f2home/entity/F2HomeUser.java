@@ -62,6 +62,12 @@ public class F2HomeUser {
     @Column(name = "village", length = 120)
     private String village;
 
+    @jakarta.persistence.Embedded
+    private RegistrationAddress registrationAddress;
+
+    public RegistrationAddress getRegistrationAddress() { return registrationAddress; }
+    public void setRegistrationAddress(RegistrationAddress address) { registrationAddress = address; }
+
     // ---- Farmer-only: farm pin + delivery reach (null until the farmer
     // sets it; see FarmProfileService). Nothing else reads these for a
     // non-FARMER row. ----

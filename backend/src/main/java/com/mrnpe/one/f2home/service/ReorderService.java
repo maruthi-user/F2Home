@@ -45,7 +45,7 @@ public class ReorderService {
         var address = addressId == null
                 ? new Address(order.getAddressMode(), order.getAddressLabel(), order.getAddressLine1(),
                         order.getAddressLandmark(), order.getAddressCity(), order.getAddressPincode(),
-                        order.getAddressLat(), order.getAddressLng(), order.getContactName(), order.getContactPhone(), null)
+                        order.getAddressLat(), order.getAddressLng(), order.getContactName(), order.getContactPhone(), null, order.isEntranceConfirmed())
                 : addresses.find(customerId, addressId);
 
         Map<Long, List<OrderItem>> farms = new LinkedHashMap<>();

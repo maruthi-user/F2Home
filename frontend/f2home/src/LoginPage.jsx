@@ -85,6 +85,7 @@ export default function LoginPage() {
         phoneNumber: loginRes.user?.phoneNumber,
         email: loginRes.user?.email,
         village: loginRes.user?.village,
+          registrationAddress: loginRes.user?.registrationAddress,
         role: loginRes.user?.role,
         status: loginRes.user?.status,
       };

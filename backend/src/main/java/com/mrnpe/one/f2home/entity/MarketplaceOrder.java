@@ -107,6 +107,12 @@ public class MarketplaceOrder {
     @Column(name = "address_pincode", length = 10)
     private String addressPincode;
 
+    @Column(name = "entrance_confirmed", nullable = false)
+    private boolean entranceConfirmed;
+
+    public boolean isEntranceConfirmed() { return entranceConfirmed; }
+    public void setEntranceConfirmed(boolean confirmed) { entranceConfirmed = confirmed; }
+
     @Column(name = "address_lat")
     private Double addressLat;
 

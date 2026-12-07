@@ -62,6 +62,16 @@ public class FarmProfileService {
         }
 
         user.setFarmLat(request.lat());
+        if (request.postalAddress() != null) {
+            var postal = request.postalAddress();
+            var address = user.getRegistrationAddress();
+            if (address == null) address = new com.mrnpe.one.f2home.entity.RegistrationAddress();
+            address.setPincode(postal.getPincode());
+            address.setPostOffice(postal.getPostOffice());
+            address.setDistrict(postal.getDistrict());
+            address.setState(postal.getState());
+            user.setRegistrationAddress(address);
+        }
         user.setFarmLng(request.lng());
         user.setFarmLocationLabel(request.locationLabel().trim());
         user.setDeliveryRadiusKm(request.deliveryRadiusKm());

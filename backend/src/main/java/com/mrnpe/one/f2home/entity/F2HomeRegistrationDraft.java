@@ -33,6 +33,12 @@ public class F2HomeRegistrationDraft {
     @Column(name = "village", nullable = false, length = 120)
     private String village;
 
+    @jakarta.persistence.Embedded
+    private RegistrationAddress registrationAddress;
+
+    public RegistrationAddress getRegistrationAddress() { return registrationAddress; }
+    public void setRegistrationAddress(RegistrationAddress address) { registrationAddress = address; }
+
     @Enumerated(EnumType.STRING)
     @Column(name = "role", nullable = false)
     private F2HomeRole role;

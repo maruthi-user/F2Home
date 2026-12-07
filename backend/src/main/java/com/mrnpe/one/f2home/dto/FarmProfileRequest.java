@@ -23,6 +23,10 @@ public record FarmProfileRequest(
         @NotNull @DecimalMin(value = "1.0", message = "Delivery radius must be at least 1 km")
         @DecimalMax(value = "100.0", message = "Delivery radius cannot exceed 100 km")
         Double deliveryRadiusKm,
-        @NotEmpty(message = "Choose at least one delivery day") List<String> deliveryDays
+        @NotEmpty(message = "Choose at least one delivery day") List<String> deliveryDays,
+        @jakarta.validation.Valid com.mrnpe.one.f2home.entity.RegistrationAddress postalAddress
 ) {
+    public FarmProfileRequest(Double lat, Double lng, String locationLabel, Double deliveryRadiusKm, List<String> deliveryDays) {
+        this(lat, lng, locationLabel, deliveryRadiusKm, deliveryDays, null);
+    }
 }

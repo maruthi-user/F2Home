@@ -57,6 +57,7 @@ const Button = React.forwardRef(
     const Comp = asChild ? Slot : "button"
     return (
       <Comp
+        data-button-variant={variant || "default"}
         className={cn(
           flash && "button-flash",
           buttonVariants({ variant, size, className })

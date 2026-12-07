@@ -11,7 +11,8 @@ public record FarmProfileResponse(
         String locationLabel,
         Double deliveryRadiusKm,
         List<String> deliveryDays,
-        double effectiveRadiusKm
+        double effectiveRadiusKm,
+        com.mrnpe.one.f2home.entity.RegistrationAddress postalAddress
 ) {
     public static FarmProfileResponse from(F2HomeUser user, double defaultRadiusKm) {
         return new FarmProfileResponse(
@@ -22,6 +23,7 @@ public record FarmProfileResponse(
                 user.getDeliveryDays() == null || user.getDeliveryDays().isBlank()
                         ? List.of()
                         : List.of(user.getDeliveryDays().split(",")),
-                user.getDeliveryRadiusKm() != null ? user.getDeliveryRadiusKm() : defaultRadiusKm);
+                user.getDeliveryRadiusKm() != null ? user.getDeliveryRadiusKm() : defaultRadiusKm,
+                user.getRegistrationAddress());
     }
 }

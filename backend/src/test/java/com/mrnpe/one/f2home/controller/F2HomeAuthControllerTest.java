@@ -92,7 +92,7 @@ class F2HomeAuthControllerTest {
                 .andExpect(jsonPath("$.message").exists());
 
         verify(authService).requestRegistrationOtp(eq("+919876543210"),
-                eq("Farmer Joe"), eq("Rampur"), eq(F2HomeRole.FARMER), any(), anyString());
+                eq("Farmer Joe"), eq("Rampur"), eq(F2HomeRole.FARMER), any(), anyString(), org.mockito.ArgumentMatchers.isNull());
     }
 
     @Test
@@ -107,7 +107,7 @@ class F2HomeAuthControllerTest {
                 .andExpect(jsonPath("$.message").exists());
 
         verify(authService).requestRegistrationOtp(eq("+919876543210"),
-                eq("Farmer Joe"), eq("Rampur"), eq(F2HomeRole.FARMER), any(), anyString());
+                eq("Farmer Joe"), eq("Rampur"), eq(F2HomeRole.FARMER), any(), anyString(), org.mockito.ArgumentMatchers.isNull());
     }
 
     @Test
@@ -133,7 +133,7 @@ class F2HomeAuthControllerTest {
     @Test
     void requestRegistrationOtpIsRateLimited() throws Exception {
         doThrow(new RateLimitException("Too many OTP requests."))
-                .when(authService).requestRegistrationOtp(anyString(), anyString(), anyString(), any(), any(), anyString());
+                .when(authService).requestRegistrationOtp(anyString(), anyString(), anyString(), any(), any(), anyString(), org.mockito.ArgumentMatchers.isNull());
 
         mockMvc.perform(registrationOtpRequest("""
                 {"phoneNumber":"+919876543210","fullName":"Farmer Joe",
@@ -148,7 +148,7 @@ class F2HomeAuthControllerTest {
         when(authService.register(anyString(), anyString(), any(), anyString()))
                 .thenReturn(new AuthResponse("access", 900000L, "refresh",
                         new UserResponse(1L, "+919876543210", null, "Farmer Joe", "Rampur",
-                                F2HomeRole.FARMER, F2HomeUserStatus.ACTIVE, true)));
+                                F2HomeRole.FARMER, F2HomeUserStatus.ACTIVE, true, null)));
 
         mockMvc.perform(post("/api/f2home/auth/register/verify-otp")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -167,7 +167,7 @@ class F2HomeAuthControllerTest {
         when(authService.login(anyString(), anyString()))
                 .thenReturn(new AuthResponse("access", 900000L, "refresh",
                         new UserResponse(1L, "+919876543210", null, "Customer", "City",
-                                F2HomeRole.CUSTOMER, F2HomeUserStatus.ACTIVE, true)));
+                                F2HomeRole.CUSTOMER, F2HomeUserStatus.ACTIVE, true, null)));
 
         mockMvc.perform(post("/api/f2home/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -193,7 +193,7 @@ class F2HomeAuthControllerTest {
         when(authService.refresh(anyString()))
                 .thenReturn(new AuthResponse("new-access", 900000L, "new-refresh",
                         new UserResponse(1L, "+919876543210", null, "Customer", "City",
-                                F2HomeRole.CUSTOMER, F2HomeUserStatus.ACTIVE, true)));
+                                F2HomeRole.CUSTOMER, F2HomeUserStatus.ACTIVE, true, null)));
 
         mockMvc.perform(post("/api/f2home/auth/refresh")
                         .contentType(MediaType.APPLICATION_JSON)

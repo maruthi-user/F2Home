@@ -9,7 +9,10 @@ import { Button } from "@/components/ui/button";
 import PageHeader, { Page } from "@/components/common/PageHeader";
 import { v4 as uuid } from "uuid";
 import { runWithProcessingLock } from "@/utils/processingLock";
-import { forwardGeocode, getCurrentPosition, isValidCoords, reverseGeocode, formatCoords } from "@/utils/geo";
+import EntrancePicker from "@/components/common/EntrancePicker";
+import AddressPreview from "@/components/common/AddressPreview";
+import PostalLookup from "@/components/common/PostalLookup";
+import { getCurrentPosition, isValidCoords, formatCoords } from "@/utils/geo";
 import { PAYMENT_METHODS, DEFAULT_PAYMENT_METHOD } from "@/config/paymentMethods";
 import {
   useGetMarketplaceRulesQuery,
@@ -56,7 +59,7 @@ export default function CheckoutPage() {
   );
   const isEnabled = (m) => (rules ? enabledIds.has(m.id) : m.enabled);
 
-  const [addressMode, setAddressMode] = useState(previousAddress ? "SAVED" : "CURRENT_LOCATION");
+  const [addressMode, setAddressMode] = useState(previousAddress ? "SAVED" : user?.registrationAddress?.street ? "MANUAL" : "CURRENT_LOCATION");
   const [savedId, setSavedId] = useState(previousAddress ? "previous" : "");
   const [addressName, setAddressName] = useState("");
   const [addressMessage, setAddressMessage] = useState("");
@@ -66,6 +69,10 @@ export default function CheckoutPage() {
   const [deleteAddress, { isLoading: deletingAddress }] = useDeleteSavedAddressMutation();
   const initialAddressResolved = useRef(false);
   const selectedAddress = savedId === "previous" ? previousAddress : addresses?.find((entry) => String(entry.id) === savedId)?.address;
+  const [picked, setPicked] = useState(null);
+  const [office, setOffice] = useState(user?.registrationAddress?.postOffice || "");
+  const [officeCenter, setOfficeCenter] = useState(null);
+  const registrationAddress = user?.registrationAddress;
   const [current, setCurrent] = useState(null); // { lat, lng, label }
   const [isLocating, setIsLocating] = useState(false);
   const [locationError, setLocationError] = useState("");
@@ -104,7 +111,7 @@ export default function CheckoutPage() {
     setValue,
     formState: { errors },
   } = useForm({
-    defaultValues: { fullName: previousAddress?.contactName || user?.fullName || "", phone: previousAddress?.contactPhone || user?.phoneNumber || "", line1: "", landmark: "", city: "", pincode: "", note: "" },
+    defaultValues: { fullName: previousAddress?.contactName || user?.fullName || "", phone: previousAddress?.contactPhone || user?.phoneNumber || "", line1: registrationAddress?.street || "", landmark: registrationAddress?.landmark || "", city: registrationAddress ? user.village || "" : "", pincode: registrationAddress?.pincode || "", note: "" },
   });
 
   useEffect(() => {
@@ -112,7 +119,9 @@ export default function CheckoutPage() {
   }, [oneFarm, pending, navigate]);
 
   const orderLines = items.map((item) => ({ productId: item.productId, quantity: item.quantity }));
-  const revision = JSON.stringify([watch(), addressMode, current, selectedAddress, paymentMethod, orderLines]);
+  const entranceKey = JSON.stringify([addressMode, savedId, watch("line1"), watch("city"), watch("pincode"), office, current]);
+  const entrance = picked?.key === entranceKey ? picked.point : null;
+  const revision = JSON.stringify([watch(), addressMode, current, office, entrance, selectedAddress, paymentMethod, orderLines]);
   const quote = review?.revision === revision ? review.quote : null;
 
   const locate = async () => {
@@ -122,7 +131,7 @@ export default function CheckoutPage() {
     setCurrent(null);
     try {
       const pos = await getCurrentPosition();
-      const label = (await reverseGeocode(pos)) || `Current location (${formatCoords(pos)})`;
+      const label = "Current location";
       setCurrent({ lat: pos.lat, lng: pos.lng, label });
     } catch (err) {
       setLocationError(err.message || "Unable to get your location.");
@@ -152,47 +161,49 @@ export default function CheckoutPage() {
     setAddressMode("SAVED");
     setValue("fullName", address.contactName);
     setValue("phone", address.contactPhone);
+    setValue("note", address.note || "");
   }
 
   useEffect(() => {
     if (initialAddressResolved.current || !addresses) return;
     initialAddressResolved.current = true;
-    const preferred = addresses.find((entry) => entry.id === browsingAddressId)
+    const preferred = addresses.find((entry) => entry.selected) || addresses.find((entry) => entry.id === browsingAddressId)
       || addresses.find((entry) => entry.defaultAddress);
     if (!previousAddress && preferred) {
       setSavedId(String(preferred.id));
       setAddressMode("SAVED");
       setValue("fullName", preferred.address.contactName);
       setValue("phone", preferred.address.contactPhone);
+      setValue("note", preferred.address.note || "");
     }
   }, [addresses, previousAddress, browsingAddressId, setValue]);
 
   const buildAddress = async (form) => {
     if (addressMode === "SAVED") {
       if (!selectedAddress) throw new Error("Choose a delivery address.");
-      return { ...selectedAddress, contactName: form.fullName.trim(), contactPhone: form.phone.trim() };
+      return { ...selectedAddress, ...(entrance && { lat: entrance.lat, lng: entrance.lng, entranceConfirmed: true }), contactName: form.fullName.trim(), contactPhone: form.phone.trim() };
     }
     if (addressMode === "CURRENT_LOCATION") {
-      if (!current) throw new Error("We couldn't get your current location. Allow location access or enter the address manually.");
+      const point = entrance || current;
+      if (!point) throw new Error("We couldn't get your current location. Allow location access or enter the address manually.");
       return {
         mode: "CURRENT_LOCATION",
-        label: current.label,
+        label: point.label,
+        entranceConfirmed: !!entrance,
         line1: form.line1?.trim() || "",
         landmark: form.landmark?.trim() || "",
-        lat: current.lat,
-        lng: current.lng,
+        lat: point.lat,
+        lng: point.lng,
         contactName: form.fullName.trim(),
         contactPhone: form.phone.trim(),
       };
     }
-    const addressText = [form.line1, form.city, form.pincode].map((part) => part.trim()).join(", ");
-    const match = await forwardGeocode(addressText + ", India");
-    if (!isValidCoords(match)) {
-      throw new Error("We couldn’t locate this address. Check the street, town and PIN, or use your current location at the delivery address.");
-    }
+    const match = entrance;
+    if (!isValidCoords(match)) throw new Error("Choose and confirm the delivery entrance on the map.");
     return {
       mode: "MANUAL",
-      label: match.label.slice(0, 255),
+      entranceConfirmed: true,
+      label: [form.line1, form.city, office, form.pincode].filter(Boolean).join(", ").slice(0, 255),
       lat: match.lat,
       lng: match.lng,
       line1: form.line1.trim(),
@@ -335,12 +346,12 @@ export default function CheckoutPage() {
   const isSaved = addressMode === "SAVED";
 
   return (
-    <Page className="max-w-5xl phone-module phone-checkout">
+    <Page className="max-w-[100rem] phone-module phone-checkout">
       <PageHeader icon={ClipboardCheck} title="Checkout" subtitle={count + " items · " + (items[0]?.farmerName || "One farm per order")} backFallback="/app/cart" />
 
       <form
         onSubmit={handleSubmit(onSubmit)}
-        className="grid gap-5 md:grid-cols-[1fr_300px]"
+        className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(15rem,19rem)]"
       >
         <div className="space-y-5">
           {/* Delivery address */}
@@ -355,8 +366,9 @@ export default function CheckoutPage() {
               <Button type="button" variant="outline" disabled={busy} onClick={() => setEditingPhoneAddress(true)}>Edit</Button>
             </div>
           )}
-          <Card className={`phone-address-card p-4 sm:p-5 ${quote && !editingPhoneAddress ? "phone-hide" : ""}`}>
-            <h2 className="font-semibold text-[#3c3c3c] dark:text-white">Delivery address</h2>
+          <Card className={`address-region phone-address-card p-4 sm:p-5 ${quote && !editingPhoneAddress ? "phone-hide" : ""}`}>
+            <div className="address-layout"><div className="address-panel">
+            <h2 className="address-heading"><MapPin aria-hidden />Delivery address</h2>
 
             {(previousAddress || addresses?.length > 0) && (
               <label className="mt-4 block text-sm font-medium">
@@ -449,7 +461,8 @@ export default function CheckoutPage() {
                 <div>
                   <label className={labelClass}>PIN code</label>
                   <input type="text" inputMode="numeric" className={fieldClass}
-                    {...register("pincode", {
+                    maxLength={6} {...register("pincode", {
+                      onChange: () => { setOffice(""); setOfficeCenter(null); },
                       required: isManual ? "Required" : false,
                       pattern: { value: /^\d{6}$/, message: "Enter a 6-digit PIN code" },
                     })} />
@@ -458,8 +471,12 @@ export default function CheckoutPage() {
               </div>
             )}
 
+            {isManual && <PostalLookup pin={watch("pincode")} office={office} fieldClass={fieldClass}
+              onSelect={([name, , , lat, lng]) => {
+                setOffice(name || "");
+                setOfficeCenter(isValidCoords({ lat, lng }) ? { lat, lng } : null);
+              }} />}
             </>}
-
             {(!isSaved || savedId === "previous") && (
               <div className="mt-4 flex flex-wrap items-end gap-2">
                 <label className="min-w-0 flex-1 text-sm">Name for saved address
@@ -478,6 +495,19 @@ export default function CheckoutPage() {
               <label className={labelClass}>Delivery note (optional)</label>
               <textarea rows={2} className={`${fieldClass} resize-none`} placeholder="Call on arrival…" {...register("note")} />
             </div>
+            </div>
+            <AddressPreview point={entrance || (isSaved ? selectedAddress : isManual ? null : current)} details={[
+              ["Street", isSaved ? selectedAddress?.line1 : watch("line1")],
+              ["Landmark", isSaved ? selectedAddress?.landmark : watch("landmark")],
+              ["PIN code", isSaved ? selectedAddress?.pincode : isManual && watch("pincode")],
+              ["Post office", isManual && office],
+            ]}>
+              <div className="mt-3">
+                <EntrancePicker key={entranceKey} initial={entrance || (isSaved ? selectedAddress : isManual ? officeCenter : current)}
+                  confirmed={!!entrance || (isSaved && selectedAddress?.entranceConfirmed)}
+                  onConfirm={point => setPicked({ key: entranceKey, point })} />
+              </div>
+            </AddressPreview></div>
           </Card>
 
           {quote && (

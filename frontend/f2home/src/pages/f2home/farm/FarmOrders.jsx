@@ -136,6 +136,7 @@ export default function FarmOrders() {
   const [deliveryError, setDeliveryError] = useState("");
 
   const [view, setView] = useState("ALL");
+  const [search, setSearch] = useState("");
   const [sortBy, setSortBy] = useState("NEXT");
   const now = useNow();
   const today = indiaDate.format(now);
@@ -155,7 +156,10 @@ export default function FarmOrders() {
     if (row.cashCollectedAt && indiaDate.format(new Date(row.cashCollectedAt)) === today) cashToday += amount;
   }
 
-  const visible = view === "TODAY" ? actionRows : rows;
+  const query = search.trim().toLowerCase().replace(/^#/, "");
+  const visible = (view === "TODAY" ? actionRows : rows).filter(row => !query ||
+    [row.orderId, row.customerName, ...(row.lines || [row]).map(item => item.productName)]
+      .some(value => String(value ?? "").toLowerCase().includes(query)));
   const groups = QUEUES.map(([key, label]) => ({
     key, label, rows: sortOrders(visible.filter((row) => queueFor(row) === key), sortBy, key),
   })).filter((group) => group.rows.length);
@@ -240,6 +244,11 @@ export default function FarmOrders() {
       </div>
     ) : r.lines && nextActions[r.orderStatus] ? (
       <div className="phone-farm-progress flex flex-wrap gap-2">
+        {Number.isFinite(r.deliveryLat) && Number.isFinite(r.deliveryLng) && <Button asChild size="sm" variant="outline">
+          <a target="_blank" rel="noopener noreferrer" href={`https://www.google.com/maps/dir/?api=1&destination=${r.deliveryLat}%2C${r.deliveryLng}`}>Open in Google Maps</a>
+        </Button>}
+        {r.customerPhone && <Button asChild size="sm" variant="outline"><a href={"tel:" + r.customerPhone}>Call recipient</a></Button>}
+        {r.entranceConfirmed && <span className="text-xs text-muted-foreground">Customer-confirmed entrance</span>}
         {nextActions[r.orderStatus].map(([status, label]) => (
           <Button type="button" size="sm" variant="outline" key={status}
             onClick={() => openDeliveryAction(r, status, label)}>
@@ -299,13 +308,15 @@ export default function FarmOrders() {
         </section>
       )}
 
-      <div className="phone-farm-filters mb-4 flex flex-wrap items-center justify-between gap-3">
+      <div className="workspace-toolbar phone-farm-filters mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap gap-2" aria-label="Order view">
           <Button type="button" size="sm" variant={view === "ALL" ? "default" : "outline"}
-            aria-pressed={view === "ALL"} onClick={() => setView("ALL")}>All orders</Button>
+            aria-pressed={view === "ALL"} onClick={() => setView("ALL")}>All orders <span className="filter-count">{new Set(rows.map(r => r.orderId)).size}</span></Button>
           <Button type="button" size="sm" variant={view === "TODAY" ? "default" : "outline"}
-            aria-pressed={view === "TODAY"} onClick={() => setView("TODAY")}>Action today</Button>
+            aria-pressed={view === "TODAY"} onClick={() => setView("TODAY")}>Action today <span className="filter-count">{actionCount}</span></Button>
         </div>
+        <input type="search" aria-label="Search farmer orders" placeholder="Search order, customer or product"
+          className="workspace-search" value={search} onChange={event => setSearch(event.target.value)} />
         <label className="flex flex-wrap items-center gap-2 text-sm">
           <span>Sort within status</span>
           <select value={sortBy} onChange={(event) => setSortBy(event.target.value)}
@@ -328,7 +339,7 @@ export default function FarmOrders() {
         </div>
       ) : visible.length === 0 ? (
         <div className="rounded-xl border border-dashed border-gray-300 p-8 text-center text-sm text-muted-foreground dark:border-gray-700">
-          {view === "TODAY" ? "No orders need action today." : "No orders yet."}
+          {query ? "No matching orders." : view === "TODAY" ? "No orders need action today." : "No orders yet."}
         </div>
       ) : (
         <>

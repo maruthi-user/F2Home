@@ -56,6 +56,7 @@ export function Sidebar() {
 
   return (
     <aside
+      data-workspace-sidebar
       className={cn(
         "fixed left-0 top-16 bottom-0 border-r border-border bg-card transition-[width] duration-300 ease-in-out z-40 flex flex-col shadow-[4px_0_24px_-12px_rgba(0,0,0,0.1)]",
         isSidebarExpanded

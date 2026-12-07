@@ -1,3 +1,4 @@
+import LocationBar from "./marketplace/LocationBar";
 import { useSelector } from "react-redux";
 import { Link, useNavigate } from "react-router-dom";
 import { ArrowRight, Banknote, ChevronRight, Clock, ClipboardList, MapPin, ShieldCheck, ShoppingBasket, ShoppingCart, Sprout, TrendingUp, Truck, Users } from "lucide-react";
@@ -104,7 +105,7 @@ export default function Welcome() {
   );
 
   return (
-    <div className="mx-auto w-full max-w-7xl px-4 py-4 sm:px-6 sm:py-5">
+    <div className="workspace-landing mx-auto w-full px-4 py-4 sm:px-6 sm:py-5">
       {phoneHome && (
         <div className="phone-only phone-welcome-hero">
           <p>{phoneHome.label}</p>
@@ -119,6 +120,8 @@ export default function Welcome() {
           Bringing Nature Closer to You.
         </p>
       </div>
+
+      {user?.role === "CUSTOMER" && <div className="my-3 max-w-lg"><LocationBar /></div>}
 
       {isFarmer && user?.status === "PENDING_APPROVAL" && (
         <div className="mt-4 flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-200">

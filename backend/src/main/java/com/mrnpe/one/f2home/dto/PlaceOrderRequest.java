@@ -49,7 +49,13 @@ public record PlaceOrderRequest(
             @Min(-180) @Max(180) Double lng,
             @NotBlank(message = "Receiver name is required") @Size(max = 255) String contactName,
             @NotBlank(message = "Contact phone is required") @Size(max = 20) String contactPhone,
-            @Size(max = 500) String note
+            @Size(max = 500) String note,
+            @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_DEFAULT)
+            boolean entranceConfirmed
     ) {
+        public Address(AddressMode mode, String label, String line1, String landmark, String city,
+                       String pincode, Double lat, Double lng, String contactName, String contactPhone, String note) {
+            this(mode, label, line1, landmark, city, pincode, lat, lng, contactName, contactPhone, note, false);
+        }
     }
 }

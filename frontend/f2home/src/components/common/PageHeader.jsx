@@ -16,8 +16,8 @@ export default function PageHeader({ icon: Icon, title, subtitle, actions, back 
             </span>
           )}
           <div className="min-w-0">
-            <h1 className="truncate text-xl font-bold text-[#2f3b2f] dark:text-white sm:text-2xl">{title}</h1>
-            {subtitle && <p className="truncate text-sm text-muted-foreground">{subtitle}</p>}
+            <h1 className="break-words text-xl font-bold text-[#2f3b2f] dark:text-white sm:text-2xl">{title}</h1>
+            {subtitle && <p className="text-sm text-muted-foreground">{subtitle}</p>}
           </div>
         </div>
         {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
@@ -29,7 +29,7 @@ export default function PageHeader({ icon: Icon, title, subtitle, actions, back 
 
 // Standard page wrapper: full-width up to 7xl with tight, consistent padding.
 export function Page({ className = "", children }) {
-  return <div className={`mx-auto w-full max-w-7xl px-4 py-4 sm:px-6 sm:py-5 ${className}`}>{children}</div>;
+  return <div className={`workspace-page mx-auto w-full px-4 py-4 sm:px-6 sm:py-5 ${className}`}>{children}</div>;
 }
 
 // Product grid: as many columns as the width allows, 4:3 tiles.

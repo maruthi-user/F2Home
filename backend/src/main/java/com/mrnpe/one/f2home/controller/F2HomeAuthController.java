@@ -50,7 +50,7 @@ public class F2HomeAuthController {
                 request.village(),
                 request.role(),
                 photo,
-                resolveClientIp(httpRequest));
+                resolveClientIp(httpRequest), request.address());
         return ResponseEntity.ok(new MessageResponse(
                 "OTP sent to " + request.phoneNumber() + ". It is valid for 10 minutes."));
     }

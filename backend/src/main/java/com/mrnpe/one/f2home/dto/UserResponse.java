@@ -1,6 +1,7 @@
 package com.mrnpe.one.f2home.dto;
 
 import com.mrnpe.one.f2home.entity.F2HomeRole;
+import com.mrnpe.one.f2home.entity.RegistrationAddress;
 import com.mrnpe.one.f2home.entity.F2HomeUser;
 import com.mrnpe.one.f2home.entity.F2HomeUserStatus;
 
@@ -15,7 +16,8 @@ public record UserResponse(
         String village,
         F2HomeRole role,
         F2HomeUserStatus status,
-        boolean phoneVerified
+        boolean phoneVerified,
+        RegistrationAddress registrationAddress
 ) {
     public static UserResponse from(F2HomeUser user) {
         return new UserResponse(
@@ -26,6 +28,7 @@ public record UserResponse(
                 user.getVillage(),
                 user.getRole(),
                 user.getStatus(),
-                user.isPhoneVerified());
+                user.isPhoneVerified(),
+                user.getRegistrationAddress());
     }
 }

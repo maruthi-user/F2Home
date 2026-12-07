@@ -174,6 +174,7 @@ public class OrderService {
         order.setAddressLandmark(trim(a.landmark()));
         order.setAddressCity(trim(a.city()));
         order.setAddressPincode(trim(a.pincode()));
+        order.setEntranceConfirmed(a.entranceConfirmed());
         order.setAddressLat(a.lat());
         order.setAddressLng(a.lng());
         order.setContactName(a.contactName().trim());

@@ -1,3 +1,5 @@
+import PostalLookup from "@/components/common/PostalLookup";
+import "@/components/common/address-layout.css";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { Link } from "wouter";
@@ -76,6 +78,8 @@ const STEP_STYLES = "w-9 h-9 rounded-full flex items-center justify-center text-
 const RegisterPage = () => {
   const dispatch = useDispatch();
 
+  const [postal, setPostal] = useState({});
+  const addressStyle = "w-full rounded-full bg-[#ebebeb] px-5 py-4 text-gray-700 outline-none border border-transparent focus:border-[#7cb342]";
   const [step, setStep] = useState(1);
   const [registration, setRegistration] = useState(null);
   const [apiError, setApiError] = useState("");
@@ -130,6 +134,7 @@ const RegisterPage = () => {
         phoneNumber,
         fullName: data.fullName.trim(),
         village: data.village.trim(),
+        address: data.pincode || data.street || data.landmark ? { ...postal, pincode: data.pincode || null, street: data.street?.trim(), landmark: data.landmark?.trim() } : null,
         role: data.role,
         photo: data.photo,
       });
@@ -169,6 +174,7 @@ const RegisterPage = () => {
           phoneNumber: res.user?.phoneNumber,
           email: res.user?.email,
           village: res.user?.village,
+          registrationAddress: res.user?.registrationAddress,
           role: res.user?.role,
           status: res.user?.status,
         })
@@ -279,6 +285,18 @@ const RegisterPage = () => {
               <p className="mt-2 text-sm text-red-500 ml-3">{errors.village.message}</p>
             )}
           </div>
+
+          <section className="address-panel space-y-2">
+            <h2 className="address-heading"><MapPin aria-hidden />{selectedRole === "FARMER" ? "Farm address" : selectedRole === "CUSTOMER" ? "Delivery address" : "Address"}</h2>
+            <label htmlFor="registration-pin" className="block text-sm font-medium">PIN code (optional)</label>
+            <input id="registration-pin" placeholder="6-digit PIN code" inputMode="numeric" autoComplete="postal-code"
+              maxLength={6} className={addressStyle} {...register("pincode", { pattern: { value: /^[1-9][0-9]{5}$/, message: "Enter a six-digit PIN" }, onChange: () => setPostal({}) })} />
+            {errors.pincode && <p className="text-sm text-red-500">{errors.pincode.message}</p>}
+            <PostalLookup pin={watch("pincode")} office={postal.postOffice} fieldClass={addressStyle}
+              onResolve={setPostal} onSelect={([postOffice, district, state]) => setPostal({ postOffice, district, state })} />
+            <input aria-label="House or street" placeholder="House / street (optional)" maxLength={255} className={addressStyle} {...register("street")} />
+            <input aria-label="Landmark" placeholder="Landmark (optional)" maxLength={255} className={addressStyle} {...register("landmark")} />
+          </section>
 
           <div className="space-y-2">
             {ROLES.map((role) => {

@@ -1,5 +1,8 @@
+import { useSelector } from "react-redux";
 import { useState } from "react";
-import { Crosshair, Loader, MapPin, Truck } from "lucide-react";
+import PostalLookup from "@/components/common/PostalLookup";
+import AddressPreview from "@/components/common/AddressPreview";
+import { CalendarDays, Crosshair, Loader, MapPin, Truck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import PageHeader, { Page } from "@/components/common/PageHeader";
@@ -34,6 +37,9 @@ const DAYS = [
 // farmers (not yet approved, or with no radius set) fall back to the
 // platform default on the backend - see FarmProfileService / ProductService.
 export default function FarmProfile() {
+  const user = useSelector(state => state.auth?.user);
+  const address = user?.registrationAddress;
+  const registrationLabel = address ? [address.street, user.village, address.postOffice, address.pincode].filter(Boolean).join(", ") : "";
   const { toast } = useToast();
   const { data: profile, isLoading } = useGetFarmProfileQuery();
   const { data: rules } = useGetMarketplaceRulesQuery();
@@ -50,6 +56,7 @@ export default function FarmProfile() {
   const [locationError, setLocationError] = useState("");
   const [radiusKm, setRadiusKm] = useState("");
   const [days, setDays] = useState([]);
+  const [postal, setPostal] = useState({});
 
   // Pre-fill once the farmer's saved profile arrives. Adjusting state from a
   // query result while rendering (guarded so it only fires once per new
@@ -57,7 +64,8 @@ export default function FarmProfile() {
   const [loadedProfile, setLoadedProfile] = useState(null);
   if (profile && profile !== loadedProfile) {
     setLoadedProfile(profile);
-    setPlaceName(profile.locationLabel || "");
+    setPostal(profile.postalAddress || {});
+    setPlaceName(profile.locationLabel || registrationLabel);
     setCoords(isValidCoords({ lat: profile.lat, lng: profile.lng }) ? { lat: profile.lat, lng: profile.lng } : null);
     setRadiusKm(profile.deliveryRadiusKm != null ? String(profile.deliveryRadiusKm) : "");
     setDays(profile.deliveryDays || []);
@@ -96,6 +104,10 @@ export default function FarmProfile() {
   const handleSave = async () => {
     setLocationError("");
     let location = coords;
+    if (postal.pincode && !/^[1-9][0-9]{5}$/.test(postal.pincode)) {
+      setLocationError("Enter a valid six-digit farm PIN code.");
+      return;
+    }
 
     if (!location) {
       if (!placeName.trim()) {
@@ -131,6 +143,7 @@ export default function FarmProfile() {
         locationLabel: placeName.trim() || formatCoords(location),
         deliveryRadiusKm: radius,
         deliveryDays: days,
+        postalAddress: { ...postal, pincode: postal.pincode || null },
       }).unwrap();
       setCoords(location);
       toast({ title: "Delivery settings saved", description: "Customers nearby will see your produce within your new radius." });
@@ -161,14 +174,18 @@ export default function FarmProfile() {
         subtitle="Set your farm location and how far and when you deliver"
       />
 
-      <div className="max-w-xl space-y-5">
+      <div className="address-region"><div className="address-layout">
+      <div className="address-fields">
+        <section className="address-panel space-y-4">
+          <h2 className="address-heading"><MapPin aria-hidden />Farm location</h2>
         <div>
-          <label className={labelClass}>Farm location</label>
-          <div className="flex gap-2">
+          <label htmlFor="farm-place" className={labelClass}>Village or town</label>
+          <div className="address-location-actions">
             <div className="relative flex-1">
               <MapPin className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[#33691e]" />
               <input
                 type="text"
+                id="farm-place"
                 value={placeName}
                 onChange={(e) => {
                   setPlaceName(e.target.value);
@@ -183,11 +200,11 @@ export default function FarmProfile() {
               variant="outline"
               onClick={handleUseCurrentLocation}
               disabled={isLocating}
-              className="shrink-0 rounded-2xl border-[#8bc34a] text-[#33691e] hover:bg-[#f2f8ea]"
+              className="shrink-0 rounded-xl bg-[#28652e] text-white hover:bg-[#215526]"
               title="Use my current location"
             >
               {isLocating ? <Loader className="h-4 w-4 animate-spin" /> : <Crosshair className="h-4 w-4" />}
-              <span className="ml-1.5 hidden sm:inline">Current</span>
+              <span>Use current location</span>
             </Button>
           </div>
           <div className="mt-1.5 flex items-center justify-between text-xs">
@@ -212,28 +229,45 @@ export default function FarmProfile() {
         </div>
 
         <div>
-          <label className={labelClass}>Delivery radius (km)</label>
+          <label htmlFor="farm-pincode" className={labelClass}>Farm PIN code</label>
+          <input id="farm-pincode" type="text" inputMode="numeric" maxLength={6} autoComplete="postal-code"
+            value={postal.pincode || ""} placeholder="6-digit PIN code" className={fieldClass}
+            onChange={event => setPostal({ pincode: event.target.value.trim() })} />
+          <PostalLookup pin={postal.pincode} office={postal.postOffice} fieldClass={fieldClass}
+            onResolve={region => setPostal(current => ({ ...current, ...region }))}
+            onSelect={([postOffice, district, state]) => setPostal(current => ({ ...current, postOffice, district, state }))} />
+        </div>
+
+        </section>
+        <section className="address-panel">
+          <h2 className="address-heading"><Truck aria-hidden />Maximum delivery radius</h2>
+          <div className="flex items-center gap-3">
+          <input aria-label="Adjust delivery radius in kilometres" type="range" min="1" max={maxRadiusKm}
+            value={radiusKm || 1} onChange={e => setRadiusKm(e.target.value)} className="min-w-0 flex-1 accent-[#33691e]" />
           <input
             type="number"
+            aria-label="Delivery radius in kilometres"
             min="1"
             max={maxRadiusKm}
             step="1"
             value={radiusKm}
             onChange={(e) => setRadiusKm(e.target.value)}
             placeholder={`Up to ${maxRadiusKm} km`}
-            className={`${fieldClass} max-w-[160px]`}
+            className={`${fieldClass} max-w-[6rem]`}
           />
+          <span>km</span></div>
           <p className="mt-1.5 text-xs text-muted-foreground">
             Customers further than this will not see your produce. Maximum {maxRadiusKm} km.
           </p>
-        </div>
+        </section>
 
-        <div>
-          <label className={labelClass}>Delivery days</label>
-          <div className="flex flex-wrap gap-2">
+        <section className="address-panel">
+          <h2 className="address-heading"><CalendarDays aria-hidden />Delivery days</h2>
+          <div className="address-days">
             {DAYS.map((d) => (
               <button
                 key={d.id}
+                aria-pressed={days.includes(d.id)}
                 type="button"
                 onClick={() => toggleDay(d.id)}
                 className={`rounded-full border px-3 py-1.5 text-sm transition ${
@@ -246,19 +280,25 @@ export default function FarmProfile() {
               </button>
             ))}
           </div>
-        </div>
+        </section>
 
-        {locationError && <p className="text-sm text-red-500">{locationError}</p>}
+        {locationError && <p role="alert" className="farm-settings-message text-sm text-red-500">{locationError}</p>}
 
         <Button
           type="button"
           onClick={handleSave}
           disabled={isSaving}
-          className="rounded-2xl bg-[#33691e] text-white hover:opacity-90"
+          className="address-save rounded-xl bg-[#33691e] text-white hover:opacity-90"
         >
           {isSaving ? <Loader className="mr-2 h-4 w-4 animate-spin" /> : null}
           Save delivery settings
         </Button>
+      </div>
+      <AddressPreview point={coords} radiusKm={Number(radiusKm)} details={[
+        ["Farm location", placeName], ["PIN code", postal.pincode], ["Post office", postal.postOffice],
+        ["Delivery radius", radiusKm && radiusKm + " km"], ["Delivery days", DAYS.filter(day => days.includes(day.id)).map(day => day.label).join(", ")],
+      ]} />
+      </div>
       </div>
     </Page>
   );

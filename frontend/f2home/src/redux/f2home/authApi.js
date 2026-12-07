@@ -3,11 +3,11 @@ import { apiSlice } from "../slices/apiSlice";
 // Registration step 1 body: multipart "registration" (JSON: phone, name,
 // village, role) plus "photo" - the picture the user just took. The backend
 // parks it as a draft until the OTP is verified.
-export function buildRegisterFormData({ phoneNumber, fullName, village, role, photo }) {
+export function buildRegisterFormData({ phoneNumber, fullName, village, role, address, photo }) {
   const form = new FormData();
   form.append(
     "registration",
-    new Blob([JSON.stringify({ phoneNumber, fullName, village, role })], {
+    new Blob([JSON.stringify({ phoneNumber, fullName, village, role, address })], {
       type: "application/json",
     }),
     "registration.json"

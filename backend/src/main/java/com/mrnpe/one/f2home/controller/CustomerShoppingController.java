@@ -26,7 +26,8 @@ public class CustomerShoppingController {
         this.reorder = reorder;
     }
 
-    public record SaveAddressRequest(@NotBlank @Size(max = 60) String name, @NotNull @Valid Address address) {}
+    public record SaveAddressRequest(@NotBlank @Size(max = 60) String name, @NotNull @Valid Address address,
+            @Valid SavedAddressService.Details details, boolean setAsDefault, boolean select) {}
 
     @GetMapping("/addresses")
     public List<SavedAddress> addresses(@AuthenticationPrincipal F2HomeUserPrincipal customer) {
@@ -35,7 +36,22 @@ public class CustomerShoppingController {
 
     @PostMapping("/addresses")
     public SavedAddress save(@AuthenticationPrincipal F2HomeUserPrincipal customer, @Valid @RequestBody SaveAddressRequest request) {
-        return addresses.save(customer.id(), request.name(), request.address());
+        return addresses.store(customer.id(), null, request.name(), request.address(), request.details(), request.setAsDefault(), request.select());
+    }
+
+    @PutMapping("/addresses/{id}")
+    public SavedAddress edit(@AuthenticationPrincipal F2HomeUserPrincipal customer, @PathVariable Long id, @Valid @RequestBody SaveAddressRequest request) {
+        return addresses.store(customer.id(), id, request.name(), request.address(), request.details(), request.setAsDefault(), request.select());
+    }
+
+    @PutMapping("/addresses/{id}/select")
+    public void select(@AuthenticationPrincipal F2HomeUserPrincipal customer, @PathVariable Long id) {
+        addresses.prefer(customer.id(), id, false);
+    }
+
+    @PutMapping("/addresses/{id}/default")
+    public void setDefault(@AuthenticationPrincipal F2HomeUserPrincipal customer, @PathVariable Long id) {
+        addresses.prefer(customer.id(), id, true);
     }
 
     @DeleteMapping("/addresses/{addressId}")

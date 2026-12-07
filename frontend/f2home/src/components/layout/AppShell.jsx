@@ -8,6 +8,7 @@ import { Link, useLocation } from "wouter";
 import { useSelector } from "react-redux";
 import { ArrowLeft } from "lucide-react";
 import "./phone-layout.css";
+import "./workspace-ui.css";
 import brandArtwork from "../../assets/images/login-hero.png";
 
 export const AppShell = React.memo(function AppShell({ children }) {
@@ -72,7 +73,7 @@ export const AppShell = React.memo(function AppShell({ children }) {
           isShopping && "bg-[#faf7ef] dark:bg-background"
         )}
       >
-        <div className="container mx-auto max-w-full h-full">
+        <div className="mx-auto h-full w-full min-w-0">
           {phoneWorkspace && !isWelcome && (
             <Link href={phoneBack[0]} className="phone-only phone-module-back">
               <ArrowLeft aria-hidden size={18} /> {phoneBack[1]}

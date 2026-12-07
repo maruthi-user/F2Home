@@ -13,7 +13,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.mrnpe.one.exception.BadRequestException;
 import com.mrnpe.one.exception.ResourceNotFoundException;
-import com.mrnpe.one.f2home.dto.FarmProfileRequest;
 import com.mrnpe.one.f2home.dto.PlaceOrderRequest.Address;
 import com.mrnpe.one.f2home.entity.*;
 import com.mrnpe.one.f2home.repository.F2HomeUserRepository;
@@ -28,17 +27,15 @@ public class TestUserService {
     private final F2HomeUserRepository users;
     private final RefreshTokenRepository sessions;
     private final SavedAddressService addresses;
-    private final FarmProfileService farms;
     private final PasswordEncoder encoder;
     private final JdbcTemplate jdbc;
 
     public TestUserService(TestAccountSettings settings, F2HomeUserRepository users, RefreshTokenRepository sessions,
-            SavedAddressService addresses, FarmProfileService farms, PasswordEncoder encoder, JdbcTemplate jdbc) {
+            SavedAddressService addresses, PasswordEncoder encoder, JdbcTemplate jdbc) {
         this.settings = settings;
         this.users = users;
         this.sessions = sessions;
         this.addresses = addresses;
-        this.farms = farms;
         this.encoder = encoder;
         this.jdbc = jdbc;
     }
@@ -46,7 +43,7 @@ public class TestUserService {
     public record Details(@NotBlank @Size(max = 120) String fullName,
             @NotBlank @Pattern(regexp = "[A-Za-z0-9][A-Za-z0-9._-]{2,39}") String username,
             @NotBlank @Size(max = 25) String phoneNumber, @NotBlank @Size(max = 120) String location,
-            @Valid FarmProfileRequest farm, @Valid CustomerLocation customerAddress) {}
+            @Valid CustomerLocation customerAddress) {}
 
     public record CustomerLocation(@NotBlank @Size(max = 255) String street, @NotBlank @Size(max = 100) String city,
             @NotBlank @Pattern(regexp = "[0-9]{6}") String pincode,
@@ -141,12 +138,6 @@ public class TestUserService {
         if (!username.equals(user.getUsername()) && users.existsByUsernameIgnoreCase(username)) {
             throw new BadRequestException("This username is already in use.");
         }
-        if (user.getRole() == F2HomeRole.FARMER) {
-            if (details.farm() == null) throw new BadRequestException("Enter the farm coordinates, radius and delivery days.");
-            farms.apply(user, details.farm());
-        } else if (details.farm() != null) {
-            throw new BadRequestException("Farm settings are only available for farmers.");
-        }
         if (user.getRole() != F2HomeRole.CUSTOMER && details.customerAddress() != null) {
             throw new BadRequestException("Delivery addresses are only available for customers.");
         }
@@ -185,17 +176,13 @@ public class TestUserService {
     }
 
     private UserView view(F2HomeUser user, boolean includeAddress) {
-        FarmProfileRequest farm = user.getRole() == F2HomeRole.FARMER
-                ? new FarmProfileRequest(user.getFarmLat(), user.getFarmLng(), user.getFarmLocationLabel(),
-                        user.getDeliveryRadiusKm(), user.getDeliveryDays() == null ? List.of()
-                                : List.of(user.getDeliveryDays().split(","))) : null;
         CustomerLocation location = null;
         if (includeAddress && user.getDefaultAddressId() != null) {
             Address address = addresses.find(user.getId(), user.getDefaultAddressId());
             location = new CustomerLocation(address.line1(), address.city(), address.pincode(), address.lat(), address.lng());
         }
         return new UserView(user.getId(), user.getRole(), user.getStatus(),
-                new Details(user.getFullName(), user.getUsername(), user.getPhoneNumber(), user.getVillage(), farm, location));
+                new Details(user.getFullName(), user.getUsername(), user.getPhoneNumber(), user.getVillage(), location));
     }
 
     private String hash(String password) {
